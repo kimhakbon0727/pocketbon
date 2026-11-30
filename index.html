@@ -1941,8 +1941,10 @@ function renderBookmarks() {
     let host = '';
     try { host = new URL(b.url).hostname; } catch (e) {}
     const letter = escHtml((b.name || '?').trim().charAt(0).toUpperCase());
-    const fav = host ? 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host) : '';
-    const img = fav ? `<img src="${fav}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.closest('.bm-icon').firstElementChild.style.display='none'" onerror="this.remove()">` : '';
+    const u = encodeURIComponent(b.url);
+    const fav = host ? 'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=' + u : '';
+    const fav2 = host ? 'https://www.google.com/s2/favicons?sz=64&domain_url=' + u : '';
+    const img = fav ? `<img src="${fav}" data-alt="${fav2}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.closest('.bm-icon').firstElementChild.style.display='none'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.remove();}">` : '';
     return `<div class="bm-item"><a class="bm-item" href="${bmAttr(b.url)}" target="_blank" rel="noopener noreferrer" title="${bmAttr(b.name)}">
       <span class="bm-icon"><span>${letter}</span>${img}</span></a>
       <button type="button" class="bm-del" aria-label="삭제" onclick="bmDelete(${i})">×</button>
