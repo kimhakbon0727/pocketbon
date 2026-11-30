@@ -1854,6 +1854,7 @@
     <input type="text" id="bm-name" class="sch-input" placeholder="이름 (예: 네이버)" maxlength="20" autocomplete="off" style="margin-bottom:8px">
     <input type="url" id="bm-url" class="sch-input" placeholder="주소 (예: naver.com)" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')bmSave()">
     <div class="bm-pick-label">아이콘 선택</div>
+    <input type="text" id="bm-text" class="sch-input" placeholder="또는 아이콘에 표시할 글자 (예: G, 연)" maxlength="2" autocomplete="off" autocapitalize="off" style="margin-top:8px" oninput="bmTextInput()">
     <div class="bm-pick" id="bm-pick"></div>
     <div class="modal-btn-row" style="margin-top:12px">
       <button class="modal-btn secondary" onclick="closeModal('bm-modal')">취소</button>
@@ -1941,9 +1942,7 @@ function bmNormUrl(u) {
   if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
   try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; }
 }
-const BM_CUSTOM_ICONS = {
-  'contacts.google.com': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg>'
-};
+const BM_CUSTOM_ICONS = {};
 function bmCustomIcon(host) { return BM_CUSTOM_ICONS[(host || '').toLowerCase()] || ''; }
 const BM_PRESETS = [
   { id:'phone', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>` },
@@ -1974,13 +1973,15 @@ const BM_PRESETS = [
 ];
 function bmPreset(id) { return BM_PRESETS.find(x => x.id === id) || null; }
 let bmEditIcon = '';
+function bmTextVal() { const el = document.getElementById('bm-text'); return el ? el.value.trim() : ''; }
+function bmTextInput() { if (bmTextVal()) bmEditIcon = ''; bmRenderPick(); }
 function bmRenderPick() {
   const el = document.getElementById('bm-pick');
   if (!el) return;
-  el.innerHTML = `<button type="button" class="auto ${bmEditIcon === '' ? 'sel' : ''}" onclick="bmSelIcon('')">자동<br>(외부)</button>` +
+  el.innerHTML = `<button type="button" class="auto ${bmEditIcon === '' && !bmTextVal() ? 'sel' : ''}" onclick="bmSelIcon('')">자동<br>(외부)</button>` +
     BM_PRESETS.map(x => `<button type="button" class="${bmEditIcon === x.id ? 'sel' : ''}" aria-label="${x.id}" onclick="bmSelIcon('${x.id}')">${x.svg}</button>`).join('');
 }
-function bmSelIcon(id) { bmEditIcon = id; bmRenderPick(); }
+function bmSelIcon(id) { bmEditIcon = id; const t = document.getElementById('bm-text'); if (t) t.value = ''; bmRenderPick(); }
 function bmAttr(t) { return escHtml(String(t)).replace(/"/g, '&quot;'); }
 function renderBookmarks() {
   const g = document.getElementById('bm-grid');
@@ -1994,7 +1995,7 @@ function renderBookmarks() {
     const fav = host ? 'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=' + u : '';
     const fav2 = host ? 'https://www.google.com/s2/favicons?sz=64&domain_url=' + u : '';
     const pr = bmPreset(b.icon);
-    const custom = pr ? pr.svg : bmCustomIcon(host);
+    const custom = b.text ? `<span style="font-size:22px;font-weight:700;color:var(--accent)">${escHtml(b.text)}</span>` : pr ? pr.svg : bmCustomIcon(host);
     const img = custom ? '' : fav ? `<img src="${fav}" data-alt="${fav2}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.closest('.bm-icon').firstElementChild.style.display='none'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.remove();}">` : '';
     return `<div class="bm-item"><a class="bm-item" href="${bmAttr(b.url)}" target="_blank" rel="noopener noreferrer" title="${bmAttr(b.name)}">
       <span class="bm-icon">${custom ? custom : `<span>${letter}</span>${img}`}</span></a>
@@ -2018,6 +2019,7 @@ function bmOpenAdd(idx) {
   document.getElementById('bm-name').value = b ? b.name : '';
   document.getElementById('bm-url').value = b ? b.url : '';
   bmEditIcon = b && b.icon ? b.icon : '';
+  document.getElementById('bm-text').value = b && b.text ? b.text : '';
   bmRenderPick();
   document.getElementById('bm-modal-title').textContent = b ? '⭐ 즐겨찾기 수정' : '⭐ 즐겨찾기 추가';
   document.getElementById('bm-save-btn').textContent = b ? '저장' : '추가';
@@ -2029,7 +2031,9 @@ function bmSave() {
   const url = bmNormUrl(document.getElementById('bm-url').value);
   if (!url) { alert('올바른 주소를 입력해 주세요'); return; }
   const item = { name: name || new URL(url).hostname.replace(/^www\./, ''), url };
-  if (bmEditIcon) item.icon = bmEditIcon;
+  const tv = bmTextVal();
+  if (tv) item.text = tv.slice(0, 2);
+  else if (bmEditIcon) item.icon = bmEditIcon;
   if (bmEditIdx !== null && bookmarks[bmEditIdx]) bookmarks[bmEditIdx] = item;
   else bookmarks.push(item);
   bmEditIdx = null;
