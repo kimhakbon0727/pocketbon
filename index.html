@@ -1944,7 +1944,7 @@ function renderBookmarks() {
     const fav = host ? 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host) : '';
     const img = fav ? `<img src="${fav}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.closest('.bm-icon').firstElementChild.style.display='none'" onerror="this.remove()">` : '';
     return `<div class="bm-item"><a class="bm-item" href="${bmAttr(b.url)}" target="_blank" rel="noopener noreferrer" title="${bmAttr(b.name)}">
-      <span class="bm-icon"><span>${letter}</span>${img}</span><span class="bm-name">${escHtml(b.name)}</span></a>
+      <span class="bm-icon"><span>${letter}</span>${img}</span></a>
       <button type="button" class="bm-del" aria-label="삭제" onclick="bmDelete(${i})">×</button>
       <div class="bm-tools">
         <button type="button" aria-label="앞으로" onclick="bmMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>◀</button>
