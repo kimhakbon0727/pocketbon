@@ -54,6 +54,20 @@
     .home-icon svg { width: 26px; height: 26px; }
     .home-item:active .home-icon { background: var(--surface2); }
     #home.searching .home-logo { margin-top: 0; font-size: 28px; }
+    /* 즐겨찾기 */
+    .bm-wrap { margin-top: 22px; }
+    .bm-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; font-size:13px; color:var(--text2); }
+    .bm-head button { background:none; border:none; color:var(--accent); font-size:13px; font-family:inherit; cursor:pointer; padding:2px 4px; }
+    .bm-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px 8px; }
+    .bm-item { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; text-decoration:none; color:var(--text); font-size:12px; min-width:0; background:none; border:none; font-family:inherit; cursor:pointer; }
+    .bm-icon { width:52px; height:52px; border-radius:16px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; color:var(--accent); overflow:hidden; }
+    .bm-icon img { width:28px; height:28px; border-radius:6px; }
+    .bm-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bm-del { position:absolute; top:-6px; right:4px; width:22px; height:22px; border-radius:50%; background:var(--danger,#e55); color:#fff; border:none; font-size:14px; line-height:1; cursor:pointer; display:none; }
+    .bm-wrap.editing .bm-del { display:block; }
+    .bm-empty { grid-column:1/-1; text-align:center; font-size:13px; color:var(--text2); padding:10px 0; }
+    #home.searching .bm-wrap { display:none; }
+
 
     /* 가계부 그래프 */
     .lc-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -866,6 +880,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
   </div>
   <div class="home-grid" id="home-grid"></div>
+  <div class="bm-wrap" id="bm-wrap">
+    <div class="bm-head"><span>⭐ 즐겨찾기</span><span><button type="button" onclick="bmToggleEdit()" id="bm-edit-btn">편집</button><button type="button" onclick="bmOpenAdd()">+ 추가</button></span></div>
+    <div class="bm-grid" id="bm-grid"></div>
+  </div>
   <div id="all-search-result" style="display:none;flex-direction:column;gap:8px"></div>
 </div>
 
@@ -1383,7 +1401,7 @@
   <div class="dd-list" id="dd-list"></div>
 </div>
 
-<!-- 벙 참석 알림 -->
+<!-- 노래 모임 참석 알림 -->
 <div class="screen" id="bday">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px">
     <div style="font-size:16px;font-weight:600">📋 멤버 명단</div>
@@ -1438,10 +1456,10 @@
   <button class="ledger-add-btn" onclick="bdOpCopy()">📋 남은 일수 메시지 복사</button>
 </div>
 
-<!-- 벙 메뉴얼 -->
+<!-- 노래 모임 메뉴얼 -->
 <div class="sch-edit-overlay" id="bd-manual-modal" style="display:none" onclick="if(event.target===this)bdCloseManual()">
   <div class="sch-edit-box" style="max-height:85vh;overflow-y:auto;line-height:1.65;font-size:14px">
-    <div class="sch-edit-title">📖 벙 참석 관리 메뉴얼</div>
+    <div class="sch-edit-title">📖 노래 모임 참석 관리 메뉴얼</div>
 
     <div style="font-weight:600;margin-top:6px">1. 멤버 추가</div>
     <div style="color:var(--text2)">추가 영역 위쪽 버튼으로 입력 방식을 고를 수 있어요. (선택한 방식은 기억돼요)<br>
@@ -1475,7 +1493,7 @@
     <div style="color:var(--text2)">명단 위 검색칸에서 닉네임/정보로 찾고, 오른쪽 필터로 <b>전체 / 알림 대상만 / 연장 중만</b>을 골라 볼 수 있어요.</div>
 
     <div style="font-weight:600;margin-top:12px">5. 참석 일괄 처리</div>
-    <div style="color:var(--text2)">벙이 끝난 뒤 쓰면 편해요.<br>
+    <div style="color:var(--text2)">노래 모임이 끝난 뒤 쓰면 편해요.<br>
     ① [☑️ 참석 일괄 처리] 누르기 → ② 참석한 사람 체크 (전체 선택도 가능) → ③ [✅ 선택 N명 참석] → 날짜 입력 팝업에서 날짜 확인(기본값 오늘) → 확인.<br>
     검색·필터를 켠 상태에서 [전체 선택]을 누르면 화면에 보이는 사람만 선택돼요.</div>
 
@@ -1817,6 +1835,19 @@
   </div>
 </div>
 
+<!-- 즐겨찾기 추가 -->
+<div class="modal-overlay" id="bm-modal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-title">⭐ 즐겨찾기 추가</div>
+    <input type="text" id="bm-name" class="sch-input" placeholder="이름 (예: 네이버)" maxlength="20" autocomplete="off" style="margin-bottom:8px">
+    <input type="url" id="bm-url" class="sch-input" placeholder="주소 (예: naver.com)" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')bmSave()">
+    <div class="modal-btn-row" style="margin-top:12px">
+      <button class="modal-btn secondary" onclick="closeModal('bm-modal')">취소</button>
+      <button class="modal-btn" onclick="bmSave()">추가</button>
+    </div>
+  </div>
+</div>
+
 <!-- Storage info modal -->
 <div class="modal-overlay" id="storage-modal" style="display:none">
   <div class="modal-box">
@@ -1832,7 +1863,7 @@
 // ===== Tab =====
 // ===== Tab Management =====
 const ALL_TABS = [
-  { id: 'bday', label: '벙', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.8 0 4.5 2 4.5 5"/></svg>` },
+  { id: 'bday', label: '노래 모임', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.8 0 4.5 2 4.5 5"/></svg>` },
   { id: 'calc',     label: '계산기', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="10" y2="15"/><line x1="14" y1="15" x2="16" y2="15"/><line x1="8" y1="19" x2="10" y2="19"/><line x1="14" y1="19" x2="16" y2="19"/></svg>` },
   // { id: 'weather',  label: '날씨',   svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 10a6 6 0 10-11.4 2.6A4 4 0 106 20h12a4 4 0 000-8z"/></svg>` },
   // { id: 'alarm',    label: '알람',   svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2"/><path d="M4 4l2 2M20 4l-2 2M9 3h6M12 3v2"/></svg>` },
@@ -1885,13 +1916,64 @@ function getVisibleTabs() {
   });
 }
 
+
+// ===== 즐겨찾기 =====
+let bookmarks = [];
+try { bookmarks = JSON.parse(localStorage.getItem('pb-bookmarks') || '[]'); } catch (e) { bookmarks = []; }
+function bmSaveAll() { try { localStorage.setItem('pb-bookmarks', JSON.stringify(bookmarks)); } catch (e) {} }
+function bmNormUrl(u) {
+  u = (u || '').trim();
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; }
+}
+function renderBookmarks() {
+  const g = document.getElementById('bm-grid');
+  if (!g) return;
+  if (!bookmarks.length) { g.innerHTML = '<div class="bm-empty">+ 추가를 눌러 자주 가는 사이트를 등록해 보세요</div>'; return; }
+  g.innerHTML = bookmarks.map((b, i) => {
+    let host = '';
+    try { host = new URL(b.url).hostname; } catch (e) {}
+    const letter = escHtml((b.name || '?').trim().charAt(0).toUpperCase());
+    return `<div class="bm-item"><a class="bm-item" href="${escHtml(b.url).replace(/"/g,'&quot;')}" target="_blank" rel="noopener noreferrer" title="${escHtml(b.name).replace(/"/g,'&quot;')}">
+      <span class="bm-icon"><span>${letter}</span></span><span class="bm-name">${escHtml(b.name)}</span></a>
+      <button type="button" class="bm-del" aria-label="삭제" onclick="bmDelete(${i})">×</button></div>`;
+  }).join('');
+}
+function bmToggleEdit() {
+  const w = document.getElementById('bm-wrap');
+  const on = w.classList.toggle('editing');
+  document.getElementById('bm-edit-btn').textContent = on ? '완료' : '편집';
+}
+function bmOpenAdd() {
+  document.getElementById('bm-name').value = '';
+  document.getElementById('bm-url').value = '';
+  document.getElementById('bm-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('bm-name').focus(), 50);
+}
+function bmSave() {
+  const name = document.getElementById('bm-name').value.trim();
+  const url = bmNormUrl(document.getElementById('bm-url').value);
+  if (!url) { alert('올바른 주소를 입력해 주세요'); return; }
+  bookmarks.push({ name: name || new URL(url).hostname.replace(/^www\./, ''), url });
+  bmSaveAll();
+  closeModal('bm-modal');
+  renderBookmarks();
+}
+function bmDelete(i) {
+  if (!confirm('"' + bookmarks[i].name + '" 즐겨찾기를 삭제할까요?')) return;
+  bookmarks.splice(i, 1);
+  bmSaveAll();
+  renderBookmarks();
+}
+
 let currentTab = 'home';
 
 // 홈 화면의 탭 바로가기
 function renderHomeGrid() {
   document.getElementById('home-grid').innerHTML = getVisibleTabs().map(t => `
-    <button type="button" class="home-item" onclick="switchTab('${t.id}')">
-      <span class="home-icon">${t.svg}</span>${t.label}
+    <button type="button" class="home-item" aria-label="${t.label}" title="${t.label}" onclick="switchTab('${t.id}')">
+      <span class="home-icon">${t.svg}</span>
     </button>`).join('');
 }
 
@@ -2079,7 +2161,7 @@ function switchTab(id) {
   document.getElementById(id).classList.add('active');
   renderTabBar();
   if (id === 'settings') renderTabSettings();
-  if (id === 'home') { renderHomeGrid(); renderSearch(); }
+  if (id === 'home') { renderHomeGrid(); renderBookmarks(); renderSearch(); }
   if (id === 'calendar') renderCal();
   if (id === 'dday') renderDdays();
   if (id === 'bday') bdRenderList();
@@ -3656,7 +3738,7 @@ function restoreData(e) {
       if (backup.prefs) {
         const pk = Object.keys(backup.prefs);
         const pinCount = pk.filter(k => /^pb-pin-(?!qa-)/.test(k) || k === 'pb-ledger-pin').length;
-        if (backup.prefs['pb-bday-members'] !== undefined || backup.prefs['pb-bday-text'] !== undefined) lines.push('<strong>벙 명단:</strong> ' + bdCountPrefs(backup.prefs) + '명');
+        if (backup.prefs['pb-bday-members'] !== undefined || backup.prefs['pb-bday-text'] !== undefined) lines.push('<strong>노래 모임 명단:</strong> ' + bdCountPrefs(backup.prefs) + '명');
         lines.push('<strong>탭 설정:</strong> ' + (pk.some(k => k.startsWith('pb-tab-')) ? '포함' : '없음'));
         lines.push('<strong>PIN 잠금:</strong> ' + pinCount + '개');
       }
@@ -3716,7 +3798,7 @@ function showStorageInfo() {
       lines.push('<strong>' + (labels[k] || k) + ':</strong> 없음');
     }
   });
-  lines.push('<strong>👥 벙 명단:</strong> ' + bdMembers.length + '명');
+  lines.push('<strong>👥 노래 모임 명단:</strong> ' + bdMembers.length + '명');
   lines.push('<br><strong>총 용량:</strong> ' + (totalBytes/1024).toFixed(1) + ' KB');
 
   document.getElementById('storage-summary').textContent =
@@ -4262,7 +4344,7 @@ function searchSources(q) {
     { tab: 'calendar', name: '🗓️ 일정', items: [...sch.values()].filter(x => has(x.title))
         .map(x => ({ title: x.title, sub: fmtYmd(x.dateFrom || x.day) + (x.dateTo && x.dateTo !== x.dateFrom ? ' ~ ' + fmtYmd(x.dateTo) : ''),
           go: () => { const [y, m, d] = x.day.split('-').map(Number); calYear = y; calMonth = m - 1; renderCal(); fetchHolidays(y, m); openSchModal(x.day, d); } })) },
-    { tab: 'bday', name: '📋 벙 멤버', items: bdMembers.filter(x => has(x.name, x.info || ''))
+    { tab: 'bday', name: '📋 노래 모임 멤버', items: bdMembers.filter(x => has(x.name, x.info || ''))
         .map(x => ({ title: x.name, sub: x.info || '', go: () => {
           bdQuery = x.name; bdFilter = 'all';
           document.getElementById('bd-search').value = x.name; document.getElementById('bd-filter').value = 'all';
@@ -4301,7 +4383,7 @@ function renderSearch() {
   });
   // 네이버·구글에서 같은 검색어로 바로 검색 (새 탭)
   const wq = encodeURIComponent(document.getElementById('all-search').value.trim());
-  const webBtn = (label, url, color) => `<a href="${url}" target="_blank" rel="noopener noreferrer" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:14px;text-decoration:none"><b style="color:${color}">${label}</b>에서 검색 ↗</a>`;
+  const webBtn = (label, url, color) => `<a href="${url}" target="_blank" rel="noopener noreferrer" onclick="window.open(this.href,'_blank','noopener,noreferrer');return false;" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:14px;text-decoration:none"><b style="color:${color}">${label}</b>에서 검색 ↗</a>`;
   const webRow = `<div style="display:flex;gap:8px;margin-bottom:4px">${webBtn('네이버', 'https://search.naver.com/search.naver?query=' + wq, '#03c75a')}${webBtn('구글', 'https://www.google.com/search?q=' + wq, '#4285f4')}</div>`;
   el.innerHTML = webRow + (html || hint('🔍', '내 데이터에는 검색 결과가 없어요'))
     + (locked ? '<div style="font-size:12px;color:var(--text2);text-align:center;margin-top:8px">🔒 PIN으로 잠근 탭은 검색에서 빠져요</div>' : '');
@@ -4528,7 +4610,7 @@ function renderDdays() {
 }
 renderDdays();
 
-// ===== 벙(멤버) 참석 관리 =====
+// ===== 노래 모임(멤버) 참석 관리 =====
 let bdMembers = [];
 let bdEditId = null;
 
@@ -5218,6 +5300,7 @@ renderTabBar();
 // 앱을 열면 홈 화면 표시
 renderTabBar();
 renderHomeGrid();
+renderBookmarks();
 </script>
 <!-- <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=dccb14fb604dd641939de28221277303&libraries=services,clusterer"></script> -->
 <script>
