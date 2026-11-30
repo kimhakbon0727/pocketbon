@@ -60,7 +60,7 @@
     .bm-head button { background:none; border:none; color:var(--accent); font-size:13px; font-family:inherit; cursor:pointer; padding:2px 4px; }
     .bm-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px 8px; }
     .bm-item { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; text-decoration:none; color:var(--text); font-size:12px; min-width:0; background:none; border:none; font-family:inherit; cursor:pointer; }
-    .bm-icon { position:relative; width:52px; height:52px; border-radius:16px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; color:var(--accent); overflow:hidden; }
+    .bm-icon { position:relative; width:56px; height:56px; border-radius:18px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; color:var(--accent); overflow:hidden; }
     .bm-icon img { width:28px; height:28px; border-radius:6px; }
     .bm-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .bm-del { position:absolute; top:-6px; right:4px; width:22px; height:22px; border-radius:50%; background:var(--danger,#e55); color:#fff; border:none; font-size:14px; line-height:1; cursor:pointer; display:none; }
@@ -70,6 +70,13 @@
     .bm-tools button { width:26px; height:24px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:12px; cursor:pointer; padding:0; font-family:inherit; }
     .bm-tools button:disabled { opacity:.3; cursor:default; }
     .bm-wrap.editing .bm-item > a { pointer-events:none; }
+    .bm-pick { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; margin:12px 0 4px; max-height:200px; overflow-y:auto; }
+    .bm-pick button { aspect-ratio:1; border-radius:12px; padding:0; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--accent); font-family:inherit; background:var(--surface); border:1px solid var(--border); }
+    .bm-pick button svg { width:24px; height:24px; }
+    .bm-icon svg { width:26px; height:26px; }
+    .bm-pick button.sel { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+    .bm-pick button.auto { font-size:11px; color:var(--text2); border:1px dashed var(--border); line-height:1.1; }
+    .bm-pick-label { font-size:12px; color:var(--text2); margin-top:12px; }
     .bm-empty { grid-column:1/-1; text-align:center; font-size:13px; color:var(--text2); padding:10px 0; }
     #home.searching .bm-wrap { display:none; }
 
@@ -879,7 +886,7 @@
 
 <!-- 홈: 로고 + 통합 검색 + 바로가기 -->
 <div class="screen active" id="home">
-  <h1 class="home-logo">PocketBon</h1>
+  <h1 class="home-logo" onclick="location.reload()" style="cursor:pointer" role="button" aria-label="새로고침">PocketBon</h1>
   <div class="home-search">
     <input type="search" id="all-search" placeholder="통합 검색" aria-label="통합 검색" autocomplete="off" oninput="renderSearch()">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -1842,10 +1849,12 @@
 
 <!-- 즐겨찾기 추가 -->
 <div class="modal-overlay" id="bm-modal" style="display:none">
-  <div class="modal-box">
+  <div class="modal-box" style="max-height:90vh;overflow-y:auto">
     <div class="modal-title" id="bm-modal-title">⭐ 즐겨찾기 추가</div>
     <input type="text" id="bm-name" class="sch-input" placeholder="이름 (예: 네이버)" maxlength="20" autocomplete="off" style="margin-bottom:8px">
     <input type="url" id="bm-url" class="sch-input" placeholder="주소 (예: naver.com)" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')bmSave()">
+    <div class="bm-pick-label">아이콘 선택</div>
+    <div class="bm-pick" id="bm-pick"></div>
     <div class="modal-btn-row" style="margin-top:12px">
       <button class="modal-btn secondary" onclick="closeModal('bm-modal')">취소</button>
       <button class="modal-btn" id="bm-save-btn" onclick="bmSave()">추가</button>
@@ -1932,6 +1941,46 @@ function bmNormUrl(u) {
   if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
   try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; }
 }
+const BM_CUSTOM_ICONS = {
+  'contacts.google.com': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg>'
+};
+function bmCustomIcon(host) { return BM_CUSTOM_ICONS[(host || '').toLowerCase()] || ''; }
+const BM_PRESETS = [
+  { id:'phone', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>` },
+  { id:'contacts', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg>` },
+  { id:'msg', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1H10l-5 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>` },
+  { id:'mail', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>` },
+  { id:'camera', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/></svg>` },
+  { id:'gallery', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 3-2 6 4"/></svg>` },
+  { id:'calendar', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>` },
+  { id:'clock', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>` },
+  { id:'notes', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>` },
+  { id:'maps', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>` },
+  { id:'settings', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>` },
+  { id:'music', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>` },
+  { id:'video', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></svg>` },
+  { id:'files', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>` },
+  { id:'calc', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2"/></svg>` },
+  { id:'weather', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 01-.5-8A5.5 5.5 0 0117 9a4.5 4.5 0 01.5 9z"/></svg>` },
+  { id:'web', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>` },
+  { id:'shop', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>` },
+  { id:'bank', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18"/></svg>` },
+  { id:'game', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11.5h.01M18 13.5h.01"/></svg>` },
+  { id:'book', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5M8 7h7"/></svg>` },
+  { id:'health', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0112 7a4.5 4.5 0 018 2.5C20 15.3 12 20 12 20z"/></svg>` },
+  { id:'food', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 002 2v8M11 3v8a2 2 0 01-2 2M17 3c-2 2-2.5 5-2.5 8H17v10"/></svg>` },
+  { id:'car', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 13h.01M17 13h.01"/></svg>` },
+  { id:'star', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/></svg>` }
+];
+function bmPreset(id) { return BM_PRESETS.find(x => x.id === id) || null; }
+let bmEditIcon = '';
+function bmRenderPick() {
+  const el = document.getElementById('bm-pick');
+  if (!el) return;
+  el.innerHTML = `<button type="button" class="auto ${bmEditIcon === '' ? 'sel' : ''}" onclick="bmSelIcon('')">자동<br>(외부)</button>` +
+    BM_PRESETS.map(x => `<button type="button" class="${bmEditIcon === x.id ? 'sel' : ''}" aria-label="${x.id}" onclick="bmSelIcon('${x.id}')">${x.svg}</button>`).join('');
+}
+function bmSelIcon(id) { bmEditIcon = id; bmRenderPick(); }
 function bmAttr(t) { return escHtml(String(t)).replace(/"/g, '&quot;'); }
 function renderBookmarks() {
   const g = document.getElementById('bm-grid');
@@ -1944,9 +1993,11 @@ function renderBookmarks() {
     const u = encodeURIComponent(b.url);
     const fav = host ? 'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=' + u : '';
     const fav2 = host ? 'https://www.google.com/s2/favicons?sz=64&domain_url=' + u : '';
-    const img = fav ? `<img src="${fav}" data-alt="${fav2}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.closest('.bm-icon').firstElementChild.style.display='none'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.remove();}">` : '';
+    const pr = bmPreset(b.icon);
+    const custom = pr ? pr.svg : bmCustomIcon(host);
+    const img = custom ? '' : fav ? `<img src="${fav}" data-alt="${fav2}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.closest('.bm-icon').firstElementChild.style.display='none'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.remove();}">` : '';
     return `<div class="bm-item"><a class="bm-item" href="${bmAttr(b.url)}" target="_blank" rel="noopener noreferrer" title="${bmAttr(b.name)}">
-      <span class="bm-icon"><span>${letter}</span>${img}</span></a>
+      <span class="bm-icon">${custom ? custom : `<span>${letter}</span>${img}`}</span></a>
       <button type="button" class="bm-del" aria-label="삭제" onclick="bmDelete(${i})">×</button>
       <div class="bm-tools">
         <button type="button" aria-label="앞으로" onclick="bmMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>◀</button>
@@ -1966,6 +2017,8 @@ function bmOpenAdd(idx) {
   const b = bmEditIdx !== null ? bookmarks[bmEditIdx] : null;
   document.getElementById('bm-name').value = b ? b.name : '';
   document.getElementById('bm-url').value = b ? b.url : '';
+  bmEditIcon = b && b.icon ? b.icon : '';
+  bmRenderPick();
   document.getElementById('bm-modal-title').textContent = b ? '⭐ 즐겨찾기 수정' : '⭐ 즐겨찾기 추가';
   document.getElementById('bm-save-btn').textContent = b ? '저장' : '추가';
   document.getElementById('bm-modal').style.display = 'flex';
@@ -1976,6 +2029,7 @@ function bmSave() {
   const url = bmNormUrl(document.getElementById('bm-url').value);
   if (!url) { alert('올바른 주소를 입력해 주세요'); return; }
   const item = { name: name || new URL(url).hostname.replace(/^www\./, ''), url };
+  if (bmEditIcon) item.icon = bmEditIcon;
   if (bmEditIdx !== null && bookmarks[bmEditIdx]) bookmarks[bmEditIdx] = item;
   else bookmarks.push(item);
   bmEditIdx = null;
