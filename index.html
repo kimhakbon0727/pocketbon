@@ -62,7 +62,7 @@
     .bm-item { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; text-decoration:none; color:var(--text); font-size:12px; min-width:0; background:none; border:none; font-family:inherit; cursor:pointer; }
     .bm-icon { position:relative; width:56px; height:56px; border-radius:18px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; color:var(--accent); overflow:hidden; }
     .bm-icon img { width:28px; height:28px; border-radius:6px; }
-    .bm-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bm-name { max-width:100%; overflow:visible; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; text-align:center; line-height:1.25; font-size:12px; }
     .bm-del { position:absolute; top:-6px; right:4px; width:22px; height:22px; border-radius:50%; background:var(--danger,#e55); color:#fff; border:none; font-size:14px; line-height:1; cursor:pointer; display:none; }
     .bm-wrap.editing .bm-del { display:block; }
     .bm-tools { display:none; gap:4px; margin-top:2px; }
@@ -155,6 +155,18 @@
     .cal-dot.color2 { background: #ff6fa8; }
     .cal-dot.color3 { background: #6fdfff; }
     .cal-dot.color4 { background: #ffd166; }
+    .cal-dot.color5 { background: #ff5c5c; }
+    .cal-dot.color6 { background: #ff9f43; }
+    .cal-dot.color7 { background: #a3e635; }
+    .cal-dot.color8 { background: #34d399; }
+    .cal-dot.color9 { background: #14b8a6; }
+    .cal-dot.color10 { background: #3b82f6; }
+    .cal-dot.color11 { background: #8b5cf6; }
+    .cal-dot.color12 { background: #d946ef; }
+    .cal-dot.color13 { background: #f43f5e; }
+    .cal-dot.color14 { background: #a16207; }
+    .cal-dot.color15 { background: #94a3b8; }
+    .cal-dot.color16 { background: #1f2937; }
 
     /* Schedule modal */
     .sch-modal-overlay {
@@ -177,7 +189,8 @@
     .sch-input:focus { border-color: var(--accent); }
     .sch-time-row { display: flex; gap: 8px; margin-bottom: 10px; }
     .sch-time-row .sch-input { margin-bottom: 0; }
-    .sch-color-row { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+    .sch-color-row { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; flex-wrap: wrap; }
+    .sch-color-row .sch-color-label { width: 100%; }
     .sch-color-label { font-size: 13px; color: var(--text2); }
     .sch-color-btn {
       width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
@@ -1210,6 +1223,18 @@
       <button class="sch-color-btn color2-btn" style="background:#ff6fa8" onclick="selectSchColor(2,this)"></button>
       <button class="sch-color-btn color3-btn" style="background:#6fdfff" onclick="selectSchColor(3,this)"></button>
       <button class="sch-color-btn color4-btn" style="background:#ffd166" onclick="selectSchColor(4,this)"></button>
+      <button class="sch-color-btn color5-btn" style="background:#ff5c5c" onclick="selectSchColor(5,this)"></button>
+      <button class="sch-color-btn color6-btn" style="background:#ff9f43" onclick="selectSchColor(6,this)"></button>
+      <button class="sch-color-btn color7-btn" style="background:#a3e635" onclick="selectSchColor(7,this)"></button>
+      <button class="sch-color-btn color8-btn" style="background:#34d399" onclick="selectSchColor(8,this)"></button>
+      <button class="sch-color-btn color9-btn" style="background:#14b8a6" onclick="selectSchColor(9,this)"></button>
+      <button class="sch-color-btn color10-btn" style="background:#3b82f6" onclick="selectSchColor(10,this)"></button>
+      <button class="sch-color-btn color11-btn" style="background:#8b5cf6" onclick="selectSchColor(11,this)"></button>
+      <button class="sch-color-btn color12-btn" style="background:#d946ef" onclick="selectSchColor(12,this)"></button>
+      <button class="sch-color-btn color13-btn" style="background:#f43f5e" onclick="selectSchColor(13,this)"></button>
+      <button class="sch-color-btn color14-btn" style="background:#a16207" onclick="selectSchColor(14,this)"></button>
+      <button class="sch-color-btn color15-btn" style="background:#94a3b8" onclick="selectSchColor(15,this)"></button>
+      <button class="sch-color-btn color16-btn" style="background:#1f2937" onclick="selectSchColor(16,this)"></button>
     </div>
 
     <button class="sch-add-btn" onclick="addSchedule()">+ 일정 추가</button>
@@ -1242,10 +1267,22 @@
     </div>
     <div class="sch-color-row">
       <span class="sch-color-label">색상</span>
-      <button class="sch-color-btn selected sch-edit-c1" style="background:#7c6fff" onclick="selectSchEditColor(1,this)"></button>
-      <button class="sch-color-btn sch-edit-c2" style="background:#ff6fa8" onclick="selectSchEditColor(2,this)"></button>
-      <button class="sch-color-btn sch-edit-c3" style="background:#6fdfff" onclick="selectSchEditColor(3,this)"></button>
-      <button class="sch-color-btn sch-edit-c4" style="background:#ffd166" onclick="selectSchEditColor(4,this)"></button>
+      <button class="sch-color-btn selected sch-edit-btn-all sch-edit-c1" style="background:#7c6fff" onclick="selectSchEditColor(1,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c2" style="background:#ff6fa8" onclick="selectSchEditColor(2,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c3" style="background:#6fdfff" onclick="selectSchEditColor(3,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c4" style="background:#ffd166" onclick="selectSchEditColor(4,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c5" style="background:#ff5c5c" onclick="selectSchEditColor(5,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c6" style="background:#ff9f43" onclick="selectSchEditColor(6,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c7" style="background:#a3e635" onclick="selectSchEditColor(7,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c8" style="background:#34d399" onclick="selectSchEditColor(8,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c9" style="background:#14b8a6" onclick="selectSchEditColor(9,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c10" style="background:#3b82f6" onclick="selectSchEditColor(10,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c11" style="background:#8b5cf6" onclick="selectSchEditColor(11,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c12" style="background:#d946ef" onclick="selectSchEditColor(12,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c13" style="background:#f43f5e" onclick="selectSchEditColor(13,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c14" style="background:#a16207" onclick="selectSchEditColor(14,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c15" style="background:#94a3b8" onclick="selectSchEditColor(15,this)"></button>
+      <button class="sch-color-btn sch-edit-btn-all sch-edit-c16" style="background:#1f2937" onclick="selectSchEditColor(16,this)"></button>
     </div>
     <button class="sch-add-btn" onclick="saveSchEdit()">저장</button>
     <button class="sch-modal-close" onclick="closeSchEdit()">취소</button>
@@ -1854,7 +1891,7 @@
     <input type="text" id="bm-name" class="sch-input" placeholder="이름 (예: 네이버)" maxlength="20" autocomplete="off" style="margin-bottom:8px">
     <input type="url" id="bm-url" class="sch-input" placeholder="주소 (예: naver.com)" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')bmSave()">
     <div class="bm-pick-label">아이콘 선택</div>
-    <input type="text" id="bm-text" class="sch-input" placeholder="또는 아이콘에 표시할 글자 (예: G, 연)" maxlength="2" autocomplete="off" autocapitalize="off" style="margin-top:8px" oninput="bmTextInput()">
+    <input type="text" id="bm-text" class="sch-input" placeholder="또는 아이콘에 표시할 글자 (예: G, 연동)" maxlength="6" autocomplete="off" autocapitalize="off" style="margin-top:8px" oninput="bmTextInput()">
     <div class="bm-pick" id="bm-pick"></div>
     <div class="modal-btn-row" style="margin-top:12px">
       <button class="modal-btn secondary" onclick="closeModal('bm-modal')">취소</button>
@@ -1995,10 +2032,11 @@ function renderBookmarks() {
     const fav = host ? 'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=' + u : '';
     const fav2 = host ? 'https://www.google.com/s2/favicons?sz=64&domain_url=' + u : '';
     const pr = bmPreset(b.icon);
-    const custom = b.text ? `<span style="font-size:22px;font-weight:700;color:var(--accent)">${escHtml(b.text)}</span>` : pr ? pr.svg : bmCustomIcon(host);
+    const tl = [...(b.text||'')].length; const tfs = tl<=1?22:tl===2?18:tl===3?14:tl===4?12:10;
+    const custom = b.text ? `<span style="font-size:${tfs}px;font-weight:700;color:var(--accent);text-align:center;line-height:1.1;word-break:keep-all;padding:0 2px">${escHtml(b.text)}</span>` : pr ? pr.svg : bmCustomIcon(host);
     const img = custom ? '' : fav ? `<img src="${fav}" data-alt="${fav2}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.closest('.bm-icon').firstElementChild.style.display='none'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.remove();}">` : '';
     return `<div class="bm-item"><a class="bm-item" href="${bmAttr(b.url)}" target="_blank" rel="noopener noreferrer" title="${bmAttr(b.name)}">
-      <span class="bm-icon">${custom ? custom : `<span>${letter}</span>${img}`}</span></a>
+      <span class="bm-icon">${custom ? custom : `<span>${letter}</span>${img}`}</span><span class="bm-name">${escHtml(b.name || '')}</span></a>
       <button type="button" class="bm-del" aria-label="삭제" onclick="bmDelete(${i})">×</button>
       <div class="bm-tools">
         <button type="button" aria-label="앞으로" onclick="bmMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>◀</button>
@@ -3394,8 +3432,16 @@ function getLedgerAmountRaw(el) {
 }
 
 const LEDGER_CATS = {
-  expense: ['🍚 식비', '☕ 카페', '🚌 교통', '🍻 모임', '🛍️ 쇼핑', '🏠 생활', '💊 의료', '🎬 문화', '📦 기타'],
-  income:  ['💼 급여', '🎁 용돈', '💰 부수입', '📦 기타']
+  expense: [
+    '🚬 담배', '🏪 편의점', '🍺 술(마트·편의점)', '🍻 술집·호프', '🍶 소주·막걸리', '🍷 와인·위스키', '🍸 바·클럽',
+    '🍚 식비', '🍜 외식', '🍗 배달음식', '🍙 간식·야식', '🍞 베이커리', '🛒 장보기·마트', '☕ 카페', '🧋 음료·디저트',
+    '🚌 교통', '🚕 택시', '🚗 주유·차량', '🅿️ 주차·통행료',
+    '🍻 모임', '🎉 경조사·선물', '🛍️ 쇼핑', '👕 의류·패션', '💄 미용·화장품', '💇 헤어·뷰티',
+    '🏠 생활', '🧴 생활용품', '💡 공과금', '🏢 월세·관리비', '📱 통신비', '🔁 구독·멤버십',
+    '💊 의료', '🏥 병원·약국', '💪 운동·헬스', '🎬 문화', '🎮 게임', '📚 도서·교육', '✈️ 여행', '🐶 반려동물',
+    '💳 카드값·수수료', '💸 이체·송금', '📦 기타'
+  ],
+  income:  ['💼 급여', '🎁 용돈', '💰 부수입', '📈 투자수익', '🏦 이자', '💵 환급·환불', '🧧 상여·보너스', '📦 기타']
 };
 const NO_CAT = '❔ 미분류';
 function fillCatSelect(selId, type, value) {
@@ -3945,7 +3991,7 @@ if ('serviceWorker' in navigator) {
 }
 
 // ===== CALENDAR =====
-const COLORS = { 1: '#7c6fff', 2: '#ff6fa8', 3: '#6fdfff', 4: '#ffd166' };
+const COLORS = {1: '#7c6fff', 2: '#ff6fa8', 3: '#6fdfff', 4: '#ffd166', 5: '#ff5c5c', 6: '#ff9f43', 7: '#a3e635', 8: '#34d399', 9: '#14b8a6', 10: '#3b82f6', 11: '#8b5cf6', 12: '#d946ef', 13: '#f43f5e', 14: '#a16207', 15: '#94a3b8', 16: '#1f2937'};
 let calYear, calMonth, schSelectedDate = null, schSelectedColor = 1;
 let schedules = JSON.parse(localStorage.getItem('pocketbon-schedules') || '{}');
 let holidayCache = {};
@@ -4077,7 +4123,7 @@ function selectSchColor(num, el) {
 let schEditColor = 1;
 function selectSchEditColor(num, el) {
   schEditColor = num;
-  document.querySelectorAll('.sch-edit-c1,.sch-edit-c2,.sch-edit-c3,.sch-edit-c4').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.sch-edit-btn-all').forEach(b => b.classList.remove('selected'));
   el.classList.add('selected');
 }
 
@@ -4138,7 +4184,7 @@ function openSchEdit(id) {
   document.getElementById('sch-edit-end').value = s.end || '';
   document.getElementById('sch-edit-time-section').style.display = s.allday ? 'none' : '';
   schEditColor = s.color || 1;
-  document.querySelectorAll('.sch-edit-c1,.sch-edit-c2,.sch-edit-c3,.sch-edit-c4').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.sch-edit-btn-all').forEach(b => b.classList.remove('selected'));
   document.querySelector(`.sch-edit-c${schEditColor}`).classList.add('selected');
   document.getElementById('sch-edit-overlay').style.display = 'flex';
 }
