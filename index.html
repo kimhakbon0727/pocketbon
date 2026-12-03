@@ -1338,7 +1338,7 @@
     </div>
     <input class="sch-input" id="ledit-desc" placeholder="내용" maxlength="40"/>
     <input class="sch-input" id="ledit-amount" type="text" placeholder="금액" inputmode="numeric" oninput="formatLedgerAmount(this)"/>
-    <select class="sch-input" id="ledit-cat" aria-label="카테고리"></select>
+    <select class="sch-input" id="ledit-cat" aria-label="카테고리" onchange="onLedgerCatChange(this)"></select>
     <input class="sch-input" id="ledit-date" type="date"/>
     <div id="ledit-rec-block" style="display:none">
       <div class="sch-section-label">📅 적용 기간 (종료일은 비우면 계속)</div>
@@ -1659,7 +1659,7 @@
     </div>
     <input type="text"   class="ledger-input" id="ledger-desc"   placeholder="내용 (예: 점심)">
     <input type="text"   class="ledger-input" id="ledger-amount" placeholder="금액 (원)" inputmode="numeric" oninput="formatLedgerAmount(this)">
-    <select class="ledger-input" id="ledger-cat" aria-label="카테고리"></select>
+    <select class="ledger-input" id="ledger-cat" aria-label="카테고리" onchange="onLedgerCatChange(this)"></select>
     <input type="date"   class="ledger-input" id="ledger-date">
     <div style="display:flex;gap:8px;align-items:center">
       <input type="checkbox" id="ledger-recurring" onchange="toggleRecurringFields()" style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex-shrink:0">
@@ -1773,6 +1773,18 @@
     <input class="sch-input" id="song-cat-new" placeholder="새 카테고리 이름 (예: 발라드, 락, J-POP)" maxlength="12" onkeydown="if(event.key==='Enter')songAddCat()"/>
     <button class="sch-add-btn" onclick="songAddCat()">+ 카테고리 추가</button>
     <button class="sch-modal-close" onclick="songCloseCatModal()">닫기</button>
+  </div>
+</div>
+
+<!-- 가계부 내 카테고리 추가/관리 -->
+<div class="sch-edit-overlay" id="lcat-modal" style="display:none" onclick="if(event.target===this)closeLedgerCatModal()">
+  <div class="sch-edit-box" style="max-height:85vh;overflow-y:auto">
+    <div class="sch-edit-title" id="lcat-title">🏷️ 카테고리 추가</div>
+    <input class="sch-input" id="lcat-new" placeholder="새 카테고리 이름 (예: 반려식물, 🎣 낚시)" maxlength="12" onkeydown="if(event.key==='Enter')addLedgerCat()"/>
+    <button class="sch-add-btn" onclick="addLedgerCat()">+ 카테고리 추가</button>
+    <div class="sch-section-label" style="margin-top:14px">내가 추가한 카테고리</div>
+    <div id="lcat-list" style="margin-bottom:10px"></div>
+    <button class="sch-modal-close" onclick="closeLedgerCatModal()">닫기</button>
   </div>
 </div>
 
@@ -3435,7 +3447,7 @@ const LEDGER_CATS = {
   expense: [
     '🚬 담배', '🏪 편의점', '🍦 편의점 간식·아이스크림', '🍺 술(마트·편의점)', '🍶 소주·막걸리', '🍻 맥주', '🍷 와인·위스키', '🍻 술집·호프', '🏮 주점·포차', '🍸 바·클럽',
     '🍚 식비', '🍜 외식', '🥩 고기·회·초밥', '🍗 치킨·배달', '🍙 간식·야식', '🍞 베이커리', '🛒 장보기·마트', '🏬 슈퍼마켓', '☕ 카페', '🧋 음료·디저트',
-    '🎱 당구·포켓볼', '🎤 노래방·코인노래방', '🎳 오락·여가', '🍻 모임', '🤝 계모임·회비', '🎂 생일·선물', '🍫 기념일(빼빼로 등)', '🎉 경조사',
+    '💑 데이트', '🎱 당구·포켓볼', '🎤 노래방·코인노래방', '🎳 오락·여가', '🍻 모임', '🤝 계모임·회비', '🎂 생일·선물', '🍫 기념일(빼빼로 등)', '🎉 경조사',
     '🚌 교통', '🚕 택시', '🛣️ 하이패스·통행료', '🚗 주유·차량', '🅿️ 주차',
     '📦 쿠팡·온라인쇼핑', '🛍️ 쇼핑', '🧺 다이소·잡화', '👕 의류·패션', '💄 미용·화장품', '💇 미용실·헤어', '📸 증명사진·사진',
     '🏠 생활', '🗑️ 쓰레기봉투·생활소모품', '🧴 생활용품', '💡 공과금', '🏢 월세·관리비', '📱 통신비', '🔁 구독·멤버십', '😀 이모티콘·앱결제',
@@ -3445,12 +3457,84 @@ const LEDGER_CATS = {
   income:  ['💼 급여', '🎁 용돈', '💰 부수입', '📈 투자수익', '🏦 이자', '💵 환급·환불', '🧧 상여·보너스', '📦 기타']
 };
 const NO_CAT = '❔ 미분류';
+const ADD_CAT_VALUE = '__add_cat__';
+// 내가 추가한 카테고리 (수입/지출 따로 저장)
+let customCats = (() => {
+  try { const o = JSON.parse(localStorage.getItem('pocketbon-ledger-cats') || '{}'); return { expense: o.expense || [], income: o.income || [] }; }
+  catch (e) { return { expense: [], income: [] }; }
+})();
+function saveCustomCats() { localStorage.setItem('pocketbon-ledger-cats', JSON.stringify(customCats)); }
+function allCats(type) { return LEDGER_CATS[type].concat(customCats[type].filter(c => !LEDGER_CATS[type].includes(c))); }
 function fillCatSelect(selId, type, value) {
   const el = document.getElementById(selId);
   if (!el) return;
   const keep = value !== undefined ? value : el.value;
-  el.innerHTML = '<option value="">카테고리 선택</option>' + LEDGER_CATS[type].map(c => `<option value="${c}">${c}</option>`).join('');
-  el.value = LEDGER_CATS[type].includes(keep) ? keep : '';
+  const opt = c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`;
+  let html = '<option value="">카테고리 선택</option>' + LEDGER_CATS[type].map(opt).join('');
+  const mine = customCats[type].filter(c => !LEDGER_CATS[type].includes(c));
+  if (mine.length) html += '<optgroup label="내 카테고리">' + mine.map(opt).join('') + '</optgroup>';
+  // 삭제된 카테고리가 붙어 있는 기존 내역을 수정할 때도 값이 유지되도록
+  const known = allCats(type);
+  if (keep && keep !== ADD_CAT_VALUE && !known.includes(keep)) html += opt(keep);
+  html += `<option value="${ADD_CAT_VALUE}">➕ 새 카테고리 추가...</option>`;
+  el.innerHTML = html;
+  el.value = (keep && keep !== ADD_CAT_VALUE) ? keep : '';
+  el.dataset.prev = el.value;
+}
+
+// ----- 내 카테고리 추가/삭제 -----
+let lcatSelId = null, lcatType = 'expense';
+function onLedgerCatChange(el) {
+  if (el.value === ADD_CAT_VALUE) {
+    el.value = el.dataset.prev || '';
+    openLedgerCatModal(el.id);
+  } else {
+    el.dataset.prev = el.value;
+  }
+}
+function openLedgerCatModal(selId) {
+  lcatSelId = selId;
+  lcatType = selId === 'ledit-cat' ? ledgerEditType : ledgerType;
+  document.getElementById('lcat-title').textContent = '🏷️ ' + (lcatType === 'income' ? '수입' : '지출') + ' 카테고리 추가';
+  document.getElementById('lcat-new').value = '';
+  renderLedgerCatList();
+  document.getElementById('lcat-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('lcat-new').focus(), 50);
+}
+function closeLedgerCatModal() { document.getElementById('lcat-modal').style.display = 'none'; }
+function renderLedgerCatList() {
+  const el = document.getElementById('lcat-list');
+  const list = customCats[lcatType];
+  if (!list.length) { el.innerHTML = '<div style="color:var(--text2);font-size:14px;padding:6px 2px">아직 추가한 카테고리가 없어요</div>'; return; }
+  el.innerHTML = list.map((c, i) => `
+    <div style="display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:12px;padding:8px 12px;margin-bottom:6px">
+      <div style="flex:1;min-width:0;overflow-wrap:anywhere">${escHtml(c)}</div>
+      <button class="item-del" onclick="deleteLedgerCat(${i})">✕</button>
+    </div>`).join('');
+}
+function addLedgerCat() {
+  const input = document.getElementById('lcat-new');
+  let name = input.value.trim();
+  if (!name) { showToast('💡 카테고리 이름을 입력해주세요'); return; }
+  if (!/^\p{Extended_Pictographic}/u.test(name)) name = '🏷️ ' + name;   // 이모지가 없으면 기본 이모지
+  const plain = n => n.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  if (allCats(lcatType).some(c => c === name || plain(c) === plain(name))) { alert('⚠️ 이미 있는 카테고리예요\n\n· ' + name); return; }
+  customCats[lcatType].push(name);
+  saveCustomCats();
+  const sel = document.getElementById(lcatSelId);
+  if (sel) { fillCatSelect(lcatSelId, lcatType, name); }
+  closeLedgerCatModal();
+  showToast('🏷️ "' + name + '" 카테고리를 추가했어요');
+}
+function deleteLedgerCat(i) {
+  const name = customCats[lcatType][i];
+  if (name === undefined) return;
+  if (!confirm('"' + name + '" 카테고리를 삭제할까요?\n\n(이미 등록한 내역은 그대로 유지돼요)')) return;
+  customCats[lcatType].splice(i, 1);
+  saveCustomCats();
+  const sel = document.getElementById(lcatSelId);
+  if (sel) fillCatSelect(lcatSelId, lcatType, sel.dataset.prev === name ? '' : sel.dataset.prev);
+  renderLedgerCatList();
 }
 fillCatSelect('ledger-cat', 'income');
 
@@ -3808,7 +3892,8 @@ const BACKUP_KEYS = [
   'pocketbon-ledger',
   'pocketbon-schedules',
   'pocketbon-recurring',
-  'pocketbon-ddays'
+  'pocketbon-ddays',
+  'pocketbon-ledger-cats'
 ];
 
 function showToast(msg, duration = 2500) {
@@ -3919,7 +4004,8 @@ function showStorageInfo() {
     'pocketbon-ledger': '💰 가계부',
     'pocketbon-schedules': '🗓️ 일정',
     'pocketbon-recurring': '📌 고정 항목',
-    'pocketbon-ddays':  '🚩 디데이'
+    'pocketbon-ddays':  '🚩 디데이',
+    'pocketbon-ledger-cats': '🏷️ 가계부 내 카테고리'
   };
   BACKUP_KEYS.forEach(k => {
     const v = localStorage.getItem(k);
