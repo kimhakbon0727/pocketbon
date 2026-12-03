@@ -1338,6 +1338,7 @@
     </div>
     <input class="sch-input" id="ledit-desc" placeholder="내용" maxlength="40"/>
     <input class="sch-input" id="ledit-amount" type="text" placeholder="금액" inputmode="numeric" oninput="formatLedgerAmount(this)"/>
+    <input class="sch-input" id="ledit-cat-q" type="search" placeholder="🔍 카테고리 검색" autocomplete="off" oninput="onCatSearch('ledit-cat')"/>
     <select class="sch-input" id="ledit-cat" aria-label="카테고리" onchange="onLedgerCatChange(this)"></select>
     <input class="sch-input" id="ledit-date" type="date"/>
     <div id="ledit-rec-block" style="display:none">
@@ -1659,6 +1660,7 @@
     </div>
     <input type="text"   class="ledger-input" id="ledger-desc"   placeholder="내용 (예: 점심)">
     <input type="text"   class="ledger-input" id="ledger-amount" placeholder="금액 (원)" inputmode="numeric" oninput="formatLedgerAmount(this)">
+    <input type="search" class="ledger-input" id="ledger-cat-q" placeholder="🔍 카테고리 검색" autocomplete="off" oninput="onCatSearch('ledger-cat')">
     <select class="ledger-input" id="ledger-cat" aria-label="카테고리" onchange="onLedgerCatChange(this)"></select>
     <input type="date"   class="ledger-input" id="ledger-date">
     <div style="display:flex;gap:8px;align-items:center">
@@ -3468,19 +3470,39 @@ function allCats(type) { return LEDGER_CATS[type].concat(customCats[type].filter
 function fillCatSelect(selId, type, value) {
   const el = document.getElementById(selId);
   if (!el) return;
-  const keep = value !== undefined ? value : el.value;
+  const keep = (value !== undefined ? value : el.value) || '';
+  const qEl = document.getElementById(selId + '-q');
+  const norm = t => t.toLowerCase().replace(/\s+/g, '');
+  const q = qEl ? norm(qEl.value.trim()) : '';
   const opt = c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`;
-  let html = '<option value="">카테고리 선택</option>' + LEDGER_CATS[type].map(opt).join('');
-  const mine = customCats[type].filter(c => !LEDGER_CATS[type].includes(c));
-  if (mine.length) html += '<optgroup label="내 카테고리">' + mine.map(opt).join('') + '</optgroup>';
-  // 삭제된 카테고리가 붙어 있는 기존 내역을 수정할 때도 값이 유지되도록
   const known = allCats(type);
-  if (keep && keep !== ADD_CAT_VALUE && !known.includes(keep)) html += opt(keep);
+  const match = c => !q || norm(c).includes(q);
+  const base = LEDGER_CATS[type].filter(match);
+  const mine = customCats[type].filter(c => !LEDGER_CATS[type].includes(c) && match(c));
+  let html = '<option value="">카테고리 선택</option>';
+  // 검색으로 가려져도 현재 선택값은 유지
+  if (keep && keep !== ADD_CAT_VALUE && (!known.includes(keep) || !match(keep))) html += opt(keep);
+  html += base.map(opt).join('');
+  if (mine.length) html += '<optgroup label="내 카테고리">' + mine.map(opt).join('') + '</optgroup>';
+  if (q && !base.length && !mine.length) html += '<option value="" disabled>검색 결과가 없어요</option>';
   html += `<option value="${ADD_CAT_VALUE}">➕ 새 카테고리 추가...</option>`;
   el.innerHTML = html;
   el.value = (keep && keep !== ADD_CAT_VALUE) ? keep : '';
   el.dataset.prev = el.value;
+  return base.length + mine.length;
 }
+// 검색어 입력: 목록을 걸러주고, 결과가 딱 하나면 바로 선택
+function onCatSearch(selId) {
+  const type = selId === 'ledit-cat' ? ledgerEditType : ledgerType;
+  const el = document.getElementById(selId);
+  const n = fillCatSelect(selId, type);
+  const q = document.getElementById(selId + '-q').value.trim();
+  if (q && n === 1) {
+    const first = [...el.options].find(o => o.value && o.value !== ADD_CAT_VALUE && !o.disabled && allCats(type).includes(o.value));
+    if (first) { el.value = first.value; el.dataset.prev = first.value; }
+  }
+}
+function clearCatSearch(selId) { const q = document.getElementById(selId + '-q'); if (q) q.value = ''; }
 
 // ----- 내 카테고리 추가/삭제 -----
 let lcatSelId = null, lcatType = 'expense';
@@ -3522,6 +3544,7 @@ function addLedgerCat() {
   customCats[lcatType].push(name);
   saveCustomCats();
   const sel = document.getElementById(lcatSelId);
+  clearCatSearch(lcatSelId);
   if (sel) { fillCatSelect(lcatSelId, lcatType, name); }
   closeLedgerCatModal();
   showToast('🏷️ "' + name + '" 카테고리를 추가했어요');
@@ -3559,6 +3582,7 @@ function changeMonth(dir) {
 }
 
 function openLedgerModal() {
+  clearCatSearch('ledger-cat'); fillCatSelect('ledger-cat', ledgerType);
   const d = document.getElementById('ledger-date');
   if (!d.value) d.value = new Date().toISOString().slice(0, 10);
   document.getElementById('ledger-add-modal').style.display = 'flex';
@@ -3599,6 +3623,7 @@ function addLedger() {
   document.getElementById('ledger-desc').value = '';
   document.getElementById('ledger-amount').value = '';
   document.getElementById('ledger-cat').value = '';
+  clearCatSearch('ledger-cat'); fillCatSelect('ledger-cat', ledgerType, '');
   document.getElementById('ledger-recurring').checked = false;
   document.getElementById('ledger-rec-start').value = '';
   document.getElementById('ledger-rec-end').value = '';
@@ -3681,6 +3706,7 @@ function openLedgerEdit(id) {
   if (!item) return;
   ledgerEditId = id;
   ledgerEditType = item.type;
+  clearCatSearch('ledit-cat');
   fillCatSelect('ledit-cat', item.type, item.cat || '');
   document.getElementById('ledit-desc').value = item.desc;
   const amountEl = document.getElementById('ledit-amount');
@@ -3702,6 +3728,7 @@ function openRecurringEdit(id) {
   ledgerEditId = id;
   ledgerEditType = item.type;
   ledgerEditRec = true;
+  clearCatSearch('ledit-cat');
   fillCatSelect('ledit-cat', item.type, item.cat || '');
   document.getElementById('ledit-title').textContent = '✏️ 고정 항목 수정';
   document.getElementById('ledit-desc').value = item.desc;
